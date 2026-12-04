@@ -1,0 +1,7 @@
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+admin_user          = "ansible"
+
+vms = {
+  "deb-01" = { vcpus = 2, memory_mb = 2048, disk_gb = 20 }
+  "deb-02" = { vcpus = 1, memory_mb = 1024, disk_gb = 10 }
+}

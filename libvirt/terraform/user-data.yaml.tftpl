@@ -1,0 +1,25 @@
+#cloud-config
+hostname: ${hostname}
+manage_etc_hosts: true
+
+# Only create our automation user (no default "debian" user)
+users:
+  - name: ${admin_user}
+    gecos: Ansible automation
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+disable_root: true
+ssh_pwauth: false
+
+# Bare minimum for Ansible; everything else is Ansible's job
+package_update: true
+packages:
+  - python3
+  - python3-apt
+
+final_message: "cloud-init finished after $UPTIME seconds"
