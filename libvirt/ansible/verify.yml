@@ -1,0 +1,38 @@
+- name: Verify hardening
+  hosts: debian_vms
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Read effective sshd config
+      ansible.builtin.command: sshd -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Assert key sshd settings are in effect
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in sshd_effective.stdout_lines"
+          - "'passwordauthentication no' in sshd_effective.stdout_lines"
+          - "'x11forwarding no' in sshd_effective.stdout_lines"
+        quiet: true
+
+    - name: Assert firewall default-drops input
+      ansible.builtin.command: nft list chain inet filter input
+      register: nft_input
+      changed_when: false
+      failed_when: "'policy drop' not in nft_input.stdout"
+
+    - name: Install Lynis
+      ansible.builtin.apt:
+        name: lynis
+        state: present
+
+    - name: Run Lynis audit
+      ansible.builtin.command: lynis audit system --quick --no-colors
+      register: lynis
+      changed_when: false
+
+    - name: Show Lynis hardening index
+      ansible.builtin.debug:
+        msg: "{{ lynis.stdout_lines | select('search', 'Hardening index') | list }}"

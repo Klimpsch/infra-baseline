@@ -1,0 +1,45 @@
+- name: Lock the root password
+  ansible.builtin.user:
+    name: root
+    password_lock: true
+
+- name: Harden /etc/login.defs
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: "^\\s*{{ item.key }}\\s"
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop: "{{ hardening_login_defs | dict2items }}"
+
+- name: Ensure pwquality drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/security/pwquality.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Password quality policy (applies if passwords are ever set)
+  ansible.builtin.copy:
+    dest: /etc/security/pwquality.conf.d/99-hardening.conf
+    mode: "0644"
+    content: |
+      minlen = 14
+      minclass = 3
+      maxrepeat = 3
+      enforce_for_root
+
+- name: Restrict su to members of the sudo group
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/su
+    regexp: '^#?\s*auth\s+required\s+pam_wheel\.so(\s+use_uid group=sudo)?\s*$'
+    line: "auth       required   pam_wheel.so use_uid group=sudo"
+
+- name: Sudo defaults (pty, logging, short timeout)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/00-hardening
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+    content: |
+      Defaults use_pty
+      Defaults logfile="/var/log/sudo.log"
+      Defaults timestamp_timeout=5

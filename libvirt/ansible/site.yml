@@ -1,0 +1,22 @@
+- name: Harden ubuntu VMs
+  hosts: ubuntu_vms
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait for cloud-init to finish (avoids apt lock races)
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init
+      changed_when: false
+      # rc 2 = finished with recoverable warnings, which is fine
+      failed_when: cloud_init.rc not in [0, 2]
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - hardening

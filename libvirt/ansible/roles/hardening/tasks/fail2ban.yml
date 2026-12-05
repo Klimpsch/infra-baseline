@@ -1,0 +1,23 @@
+# Debian 13 has no rsyslog/auth.log by default, so read from the journal.
+- name: Configure fail2ban sshd jail
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd.local
+    mode: "0644"
+    content: |
+      [DEFAULT]
+      ignoreip  = {{ hardening_fail2ban_ignoreip | join(' ') }}
+      banaction = nftables-multiport
+      backend   = systemd
+
+      [sshd]
+      enabled  = true
+      maxretry = {{ hardening_fail2ban_maxretry }}
+      findtime = 10m
+      bantime  = {{ hardening_fail2ban_bantime }}
+  notify: Restart fail2ban
+
+- name: Enable fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started

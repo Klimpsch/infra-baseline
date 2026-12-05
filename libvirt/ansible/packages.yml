@@ -1,0 +1,34 @@
+- name: Upgrade all packages
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: dist
+
+- name: Install security tooling
+  ansible.builtin.apt:
+    name: "{{ hardening_packages + (['fail2ban', 'python3-systemd'] if hardening_fail2ban_enabled else []) }}"
+    state: present
+
+- name: Remove legacy clear-text clients
+  ansible.builtin.apt:
+    name: "{{ hardening_remove_packages }}"
+    state: absent
+    purge: true
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Configure unattended-upgrades reboot behaviour
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    mode: "0644"
+    content: |
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "{{ hardening_unattended_auto_reboot | lower }}";
+      Unattended-Upgrade::Automatic-Reboot-Time "{{ hardening_unattended_reboot_time }}";

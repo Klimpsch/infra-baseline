@@ -1,0 +1,36 @@
+- name: Apply sysctl hardening
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-hardening.conf
+    sysctl_set: true
+    reload: true
+  loop: "{{ hardening_sysctl | dict2items }}"
+  loop_control:
+    label: "{{ item.key }} = {{ item.value }}"
+
+- name: Blacklist unused kernel modules
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/hardening.conf
+    mode: "0644"
+    content: |
+      # {{ ansible_managed }}
+      {% for m in hardening_blacklisted_modules %}
+      blacklist {{ m }}
+      install {{ m }} /bin/false
+      {% endfor %}
+
+- name: Mount /dev/shm with nodev,nosuid,noexec
+  ansible.posix.mount:
+    path: /dev/shm
+    src: tmpfs
+    fstype: tmpfs
+    opts: defaults,nodev,nosuid,noexec
+    state: mounted
+
+- name: Disable core dumps for all users
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/99-no-core.conf
+    mode: "0644"
+    content: |
+      * hard core 0

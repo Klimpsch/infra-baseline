@@ -1,0 +1,54 @@
+- name: Sanity checks
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Ubuntu'
+      - hardening_ssh_allow_users | length > 0
+      - hardening_ssh_allowed_cidrs_v4 | length > 0
+    fail_msg: "Refusing to run: not Ubuntu, or SSH allow-lists are empty (would lock you out)."
+
+- name: Packages and patching
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: SSH
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [ssh]
+
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [firewall]
+
+- name: Fail2ban
+  ansible.builtin.import_tasks: fail2ban.yml
+  when: hardening_fail2ban_enabled
+  tags: [fail2ban]
+
+- name: Kernel
+  ansible.builtin.import_tasks: kernel.yml
+  tags: [kernel]
+
+- name: Accounts, sudo and PAM
+  ansible.builtin.import_tasks: accounts.yml
+  tags: [accounts]
+
+- name: Logging and auditing
+  ansible.builtin.import_tasks: audit.yml
+  tags: [audit]
+
+# Apply pending handlers before a possible reboot
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Check whether a reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: hardening_reboot_required
+  tags: [packages]
+
+- name: Reboot if required
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when:
+    - hardening_reboot_if_required
+    - hardening_reboot_required.stat.exists
+  tags: [packages]

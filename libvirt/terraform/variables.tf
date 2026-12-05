@@ -7,7 +7,7 @@ variable "libvirt_uri" {
 variable "pool" {
   description = "libvirt storage pool for images and disks."
   type        = string
-  default     = "default"
+  default     = "images"
 }
 
 variable "network" {
@@ -17,9 +17,9 @@ variable "network" {
 }
 
 variable "base_image_url" {
-  description = "Debian cloud image"
+  description = "Ubuntu cloud image"
   type        = string
-  default     = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
+  default = "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
 }
 
 variable "admin_user" {
@@ -42,6 +42,6 @@ variable "vms" {
     disk_gb   = number
   }))
   default = {
-    "deb-01" = { vcpus = 2, memory_mb = 2048, disk_gb = 20 }
+    "ubuntu-01" = { vcpus = 2, memory_mb = 2048, disk_gb = 20 }
   }
 }
