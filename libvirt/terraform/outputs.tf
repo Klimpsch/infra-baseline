@@ -9,7 +9,7 @@ output "ansible_inventory" {
   value = yamlencode({
     all = {
       children = {
-        debian_vms = {
+        ubuntu_vms = {
           hosts = {
             for name, ip in local.vm_ips : name => { ansible_host = ip }
           }
