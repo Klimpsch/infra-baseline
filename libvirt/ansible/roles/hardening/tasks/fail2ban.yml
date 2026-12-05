@@ -1,4 +1,11 @@
-# Debian 13 has no rsyslog/auth.log by default, so read from the journal.
+- name: Install fail2ban
+  ansible.builtin.apt:
+    name:
+      - fail2ban
+      - python3-systemd      # needed for backend = systemd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
 - name: Configure fail2ban sshd jail
   ansible.builtin.copy:
     dest: /etc/fail2ban/jail.d/sshd.local

@@ -14,7 +14,7 @@
     dest: /etc/modprobe.d/hardening.conf
     mode: "0644"
     content: |
-      # {{ ansible_managed }}
+      # Managed by Ansible (hardening role) - local changes will be overwritten
       {% for m in hardening_blacklisted_modules %}
       blacklist {{ m }}
       install {{ m }} /bin/false

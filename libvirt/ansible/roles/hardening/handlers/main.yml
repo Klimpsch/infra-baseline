@@ -12,6 +12,7 @@
   ansible.builtin.service:
     name: fail2ban
     state: restarted
+  when: hardening_fail2ban_enabled | bool
 
 - name: Load audit rules
   ansible.builtin.command: augenrules --load

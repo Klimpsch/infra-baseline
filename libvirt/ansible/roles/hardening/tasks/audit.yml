@@ -1,3 +1,14 @@
+- name: Install auditd and AppArmor tools
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - audispd-plugins
+      - apparmor
+      - apparmor-utils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
 - name: Ensure journald drop-in directory exists
   ansible.builtin.file:
     path: /etc/systemd/journald.conf.d
