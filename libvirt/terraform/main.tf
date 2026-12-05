@@ -2,9 +2,11 @@ locals {
   ssh_public_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
 }
 
+
+
 # 1. Base image: downloaded once into the pool, shared read-only by all VMs
-resource "libvirt_volume" "debian_base" {
-  name = "debian-13-genericcloud-amd64.qcow2"
+resource "libvirt_volume" "ubuntu_base" {
+  name = basename(var.base_image_url)
   pool = var.pool
 
   target = {
@@ -32,12 +34,13 @@ resource "libvirt_volume" "root" {
   }
 
   backing_store = {
-    path   = libvirt_volume.debian_base.path
+    path   = libvirt_volume.ubuntu_base.path
     format = { type = "qcow2" }
   }
 }
 
 # 3. cloud-init NoCloud seed (ISO labelled "cidata"), built by the provider
+
 resource "libvirt_cloudinit_disk" "seed" {
   for_each = var.vms
 
@@ -94,10 +97,16 @@ resource "libvirt_domain" "vm" {
     mode = "host-passthrough"
   }
 
+  features = {
+    acpi = true
+    apic = {}
+  }
+
   os = {
     type         = "hvm"
     type_arch    = "x86_64"
     type_machine = "q35"
+    boot_devices = [{ dev = "hd" }]
   }
 
   devices = {
@@ -136,10 +145,10 @@ resource "libvirt_domain" "vm" {
         }
         # Block until libvirt's dnsmasq has handed out a lease,
         # so the IP is known when `apply` finishes.
-        wait_for_ip = {
-          timeout = 300
-          source  = "lease"
-        }
+        #wait_for_ip = {
+        #  timeout = 300
+        #  source  = "lease"
+        #}
       }
     ]
 
@@ -166,6 +175,9 @@ data "libvirt_domain_interface_addresses" "vm" {
 locals {
   vm_ips = {
     for name, d in data.libvirt_domain_interface_addresses.vm :
-    name => one([for a in d.interfaces[0].addrs : a.addr if a.type == "ipv4"])
+    name => try(
+      one([for a in d.interfaces[0].addrs : a.addr if a.type == "ipv4"]),
+      null
+    )
   }
 }
