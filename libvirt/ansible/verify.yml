@@ -1,5 +1,5 @@
 - name: Verify hardening
-  hosts: debian_vms
+  hosts: ubuntu_vms 
   become: true
   gather_facts: false
 
