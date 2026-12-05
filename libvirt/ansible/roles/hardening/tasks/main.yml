@@ -21,7 +21,7 @@
 - name: Fail2ban
   ansible.builtin.import_tasks: fail2ban.yml
   when: hardening_fail2ban_enabled
-  tags: [fail2ban]
+  tags: [fail2ban, ssh, firewall]
 
 - name: Kernel
   ansible.builtin.import_tasks: kernel.yml

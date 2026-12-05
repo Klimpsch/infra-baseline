@@ -1,3 +1,18 @@
+- name: Get KEX algorithms supported by this OpenSSH
+  ansible.builtin.command: ssh -Q kex
+  register: ssh_supported_kex
+  changed_when: false
+  check_mode: false
+
+- name: Keep only supported KEX algorithms
+  ansible.builtin.set_fact:
+    sshd_kex_effective: "{{ sshd_kex_preferred | select('in', ssh_supported_kex.stdout_lines) | list }}"
+
+- name: Fail if no preferred KEX algorithm is supported
+  ansible.builtin.assert:
+    that: sshd_kex_effective | length > 0
+    fail_msg: "None of sshd_kex_preferred are supported by OpenSSH on {{ inventory_hostname }}"
+
 - name: Login banner
   ansible.builtin.copy:
     dest: "{{ item }}"
@@ -20,3 +35,4 @@
 - name: Validate the full sshd configuration
   ansible.builtin.command: /usr/sbin/sshd -t
   changed_when: false
+
