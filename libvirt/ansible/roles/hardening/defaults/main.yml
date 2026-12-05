@@ -106,3 +106,11 @@ hardening_login_defs:
 
 hardening_banner: |
   Authorised access only. All activity on this system is logged and monitored.
+
+
+sshd_kex_preferred:
+  - mlkem768x25519-sha256
+  - sntrup761x25519-sha512
+  - sntrup761x25519-sha512@openssh.com
+  - curve25519-sha256
+  - curve25519-sha256@libssh.org
